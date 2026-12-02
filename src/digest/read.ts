@@ -28,6 +28,8 @@ function parseLine(line: string): Entry | null {
 }
 
 export const readNight: ReadNight = (runsDir, night) => {
+  // `night` comes from a URL: only a plain date may reach the file system.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(night)) return null;
   let text: string;
   try {
     text = readFileSync(join(runsDir, `${night}.jsonl`), 'utf8');
@@ -37,6 +39,7 @@ export const readNight: ReadNight = (runsDir, night) => {
   }
 
   const byJob = new Map<string, DigestRow>();
+  const counts = { ok: 0, retry: 0, fail: 0 };
   let badLines = 0;
   for (const line of text.split('\n').map((l) => l.trim()).filter((l) => l !== '')) {
     const e = parseLine(line);
@@ -44,6 +47,7 @@ export const readNight: ReadNight = (runsDir, night) => {
       badLines += 1;
       continue;
     }
+    counts[e.status] += 1;
     const row = byJob.get(e.job);
     if (!row) {
       byJob.set(e.job, {
@@ -67,5 +71,5 @@ export const readNight: ReadNight = (runsDir, night) => {
     row.lastAt = e.at;
   }
   const rows = [...byJob.values()].sort((a, b) => (a.job < b.job ? -1 : a.job > b.job ? 1 : 0));
-  return { night, rows, badLines } satisfies Night;
+  return { night, rows, counts, badLines } satisfies Night;
 };

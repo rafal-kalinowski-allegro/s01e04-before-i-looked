@@ -12,12 +12,16 @@ export type DigestRow = {
   lastAt: string;
 };
 
+// Log lines per status over the whole night (not per job): what ran, what retried, what failed.
+export type StatusCounts = Record<JobStatus, number>;
+
 export type Night = {
   night: string;
   rows: DigestRow[];
+  counts: StatusCounts;
   badLines: number;
 };
 
-// Returns null when runs/<night>.jsonl does not exist (a 404 for the page), an empty `rows`
+// Returns null when `night` is not a YYYY-MM-DD date or runs/<night>.jsonl does not exist (a 404 for the page), an empty `rows`
 // when the file has no jobs. Lines that do not parse are counted in `badLines`, never thrown.
 export type ReadNight = (runsDir: string, night: string) => Night | null;
